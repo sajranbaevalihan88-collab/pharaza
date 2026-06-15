@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Голосовой Помощник</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-color: #bb86fc;
+            --accent-hover: #9965f4;
+            --error-color: #cf6679;
+            --success-color: #03dac6;
+            --button-bg: #2c2c2c;
+            --button-hover: #3d3d3d;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--accent-color);
+        }
+
+        .status-bar {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 8px;
+            border-radius: 8px;
+            background: var(--button-bg);
+            font-size: 1.1rem;
+        }
+
+        .status-ready { color: var(--success-color); }
+        .status-speaking { color: var(--accent-color); }
+        .status-stopped { color: var(--error-color); }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1.2rem;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid #444;
+            outline: none;
+        }
+
+        .main-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .btn-speak {
+            background-color: var(--accent-color);
+            color: #000;
+        }
+
+        .btn-speak:hover { background-color: var(--accent-hover); }
+
+        .btn-stop {
+            background-color: var(--error-color);
+            color: #000;
+        }
+
+        .btn-stop:hover { opacity: 0.9; }
+
+        .quick-phrases {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .phrase-btn {
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+            padding: 20px 10px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .phrase-btn:active {
+            background-color: var(--accent-color);
+            color: #000;
+            transform: scale(0.95);
+        }
+
+        .phrase-btn:hover {
+            background-color: var(--button-hover);
+        }
+
+        .add-phrase-section {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .input-phrase {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid #444;
+            outline: none;
+        }
+
+        .btn-add {
+            background-color: var(--success-color);
+            color: #000;
+            padding: 0 20px;
+        }
+
+        @media (max-width: 480px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            .main-actions {
+                grid-template-columns: 1fr;
+            }
+            .phrase-btn {
+                padding: 25px 10px;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="card">
+            <h1>Голосовой Помощник</h1>
+            
+            <div id="status" class="status-bar status-ready">Готов</div>
+
+            <textarea id="text-input" placeholder="Введите текст здесь..."></textarea>
+
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>Голос</label>
+                    <select id="voice-select"></select>
+                </div>
+                <div class="control-group">
+                    <label>Скорость</label>
+                    <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+                </div>
+                <div class="control-group">
+                    <label>Громкость</label>
+                    <input type="range" id="volume" min="0" max="1" step="0.1" value="1">
+                </div>
+                <div class="control-group" style="justify-content: flex-end;">
+                    <span id="rate-val" style="text-align: right; font-size: 0.8rem;">Скорость: 1</span>
+                </div>
+            </div>
+
+            <div class="main-actions">
+                <button id="btn-speak" class="btn-speak">Озвучить</button>
+                <button id="btn-stop" class="btn-stop">Стоп</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin: 0; font-size: 1.2rem;">Быстрые фразы</h2>
+            </div>
+            
+            <div id="phrases-container" class="quick-phrases">
+                <!-- Фразы добавляются через JS -->
+            </div>
+
+            <div class="add-phrase-section">
+                <input type="text" id="new-phrase" class="input-phrase" placeholder="Своя фраза...">
+                <button id="btn-add" class="btn-add">+</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const synth = window.speechSynthesis;
+        
+        const textInput = document.getElementById('text-input');
+        const voiceSelect = document.getElementById('voice-select');
+        const rateInput = document.getElementById('rate');
+        const volumeInput = document.getElementById('volume');
+        const btnSpeak = document.getElementById('btn-speak');
+        const btnStop = document.getElementById('btn-stop');
+        const statusEl = document.getElementById('status');
+        const phrasesContainer = document.getElementById('phrases-container');
+        const newPhraseInput = document.getElementById('new-phrase');
+        const btnAdd = document.getElementById('btn-add');
+        const rateValDisplay = document.getElementById('rate-val');
+
+        let voices = [];
+        let customPhrases = JSON.parse(localStorage.getItem('customPhrases')) || [
+            "Да", "Нет", "Спасибо", "Подождите", 
+            "Мне трудно говорить", "У меня болит зуб", "Нужна помощь"
+        ];
+
+        function updateStatus(state) {
+            statusEl.textContent = state;
+            statusEl.className = 'status-bar';
+            if (state === 'Готов') statusEl.classList.add('status-ready');
+            if (state === 'Говорит...') statusEl.classList.add('status-speaking');
+            if (state === 'Остановлено') statusEl.classList.add('status-stopped');
+        }
+
+        function populateVoiceList() {
+            voices = synth.getVoices();
+            const selectedIndex = localStorage.getItem('preferredVoiceIndex') || 0;
+            
+            voiceSelect.innerHTML = '';
+            voices.forEach((voice, i) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.value = i;
+                if (i == selectedIndex) option.selected = true;
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        }
+
+        function speak(text) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+
+            if (text === '') return;
+
+            const utterThis = new SpeechSynthesisUtterance(text);
+            
+            const selectedVoice = voices[voiceSelect.value];
+            if (selectedVoice) utterThis.voice = selectedVoice;
+            
+            utterThis.rate = rateInput.value;
+            utterThis.volume = volumeInput.value;
+
+            utterThis.onstart = () => updateStatus('Говорит...');
+            utterThis.onend = () => updateStatus('Готов');
+            utterThis.onerror = () => updateStatus('Ошибка');
+
+            synth.speak(utterThis);
+        }
+
+        function renderPhrases() {
+            phrasesContainer.innerHTML = '';
+            customPhrases.forEach((phrase, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'phrase-btn';
+                btn.textContent = phrase;
+                btn.onclick = () => {
+                    textInput.value = phrase;
+                    speak(phrase);
+                };
+                // Добавляем возможность удаления фразы долгим нажатием или правой кнопкой
+                btn.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    if (confirm(`Удалить фразу "${phrase}"?`)) {
+                        customPhrases.splice(index, 1);
+                        savePhrases();
+                        renderPhrases();
+                    }
+                };
+                phrasesContainer.appendChild(btn);
+            });
+        }
+
+        function savePhrases() {
+            localStorage.setItem('customPhrases', JSON.stringify(customPhrases));
+        }
+
+        function saveSettings() {
+            localStorage.setItem('preferredVoiceIndex', voiceSelect.value);
+            localStorage.setItem('speechRate', rateInput.value);
+            localStorage.setItem('speechVolume', volumeInput.value);
+        }
+
+        function loadSettings() {
+            if (localStorage.getItem('speechRate')) {
+                rateInput.value = localStorage.getItem('speechRate');
+            }
+            if (localStorage.getItem('speechVolume')) {
+                volumeInput.value = localStorage.getItem('speechVolume');
+            }
+            updateRateDisplay();
+        }
+
+        function updateRateDisplay() {
+            rateValDisplay.textContent = `Скорость: ${rateInput.value}`;
+        }
+
+        btnSpeak.onclick = () => {
+            speak(textInput.value);
+            saveSettings();
+        };
+
+        btnStop.onclick = () => {
+            synth.cancel();
+            updateStatus('Остановлено');
+        };
+
+        btnAdd.onclick = () => {
+            const val = newPhraseInput.value.trim();
+            if (val) {
+                customPhrases.push(val);
+                savePhrases();
+                renderPhrases();
+                newPhraseInput.value = '';
+            }
+        };
+
+        rateInput.oninput = updateRateDisplay;
+
+        // Инициализация
+        window.onload = () => {
+            populateVoiceList();
+            loadSettings();
+            renderPhrases();
+            updateStatus('Готов');
+        };
+    </script>
+</body>
+</html>
